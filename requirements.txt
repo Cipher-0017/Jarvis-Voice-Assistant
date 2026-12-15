@@ -1,0 +1,46 @@
+# Jarvis Voice Assistant Python Dependencies
+# Install into the OpenJarvis Python 3.13 virtual environment (Windows):
+#   cd %LOCALAPPDATA%\OpenJarvis\src
+#   uv pip install --python .venv\Scripts\python.exe -r C:\path\to\Jarvis-Voice-Assistant\requirements.txt
+#
+# NOTE: Do NOT run plain `uv sync` or `uv run` without `--no-sync`, because uv
+# may remove packages not declared in OpenJarvis's pyproject.toml.
+
+# Wake word (Apache-2.0)
+openwakeword==0.6.0
+
+# Audio I/O & speech-to-text (CPU ONNX / CTranslate2)
+sounddevice==0.5.6
+soundfile==0.14.0
+faster-whisper==1.2.1
+onnxruntime==1.23.2
+numpy==2.2.6
+
+# Runtime dependencies for openwakeword & audio preprocessing
+scipy==1.18.1
+scikit-learn==1.10.0
+joblib==1.6.0
+threadpoolctl==3.8.0
+cloudpickle==3.1.3
+narwhals==2.31.0
+requests==2.33.0
+tqdm==4.67.3
+
+# Browser automation (uses installed Microsoft Edge via channel='msedge'; no Chromium download needed)
+playwright==1.65.3
+greenlet==3.5.6
+
+# Neural TTS (CPU ONNX; MIT wrapper + Apache-2.0 Kokoro weights)
+kokoro-onnx==0.6.1
+dlinfo==2.0.0
+pathvalidate==3.3.1
+
+# --- OPTIONAL dependencies with GPL-3.0 licensing (excluded from required core install) ---
+# Only install if you explicitly choose optional Piper fallback / phonemization and accept GPL terms.
+# Consult THIRD-PARTY.md for license details before enabling.
+# espeakng-loader==0.2.4
+# phonemizer==3.6.0
+# piper-tts==1.9.1
+
+# Optional dev/test runner
+# pytest==9.2.0

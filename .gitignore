@@ -1,0 +1,46 @@
+# User configuration containing personal paths, city, or preferences
+voice_config.json
+ui_prefs.json
+_browser_tabs.json
+calendar-export.ics
+notes-inbox.md
+
+# Tokens, keys, databases, logs, runtime state
+approval_token
+server.json
+server.identity.json
+server.pid
+voice.pid
+*.db
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.log
+*.env
+.env.*
+*.key
+*.pem
+.openjarvis/
+
+# Models, audio, caches, recordings, and screenshots
+models/
+voice-cache/
+voice-samples/
+stt-samples/
+stt-samples-*/
+stt-results*.md
+screenshots/
+ui-shots/
+debug/
+*.wav
+*.onnx
+*.bin
+*.tflite
+
+# Backups and local agent/Python scratch artifacts
+*.bak*
+*-backups/
+_agent-tmp/
+__pycache__/
+*.pyc
+.pytest_cache/

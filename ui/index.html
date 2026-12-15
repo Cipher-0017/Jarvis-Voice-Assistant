@@ -1,0 +1,1162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<style nonce="__CSP_NONCE__">
+  :root {
+    --bg: #0b0e14;
+    --panel: #131823;
+    --panel-2: #181f2d;
+    --border: #242e42;
+    --text: #e6ecf5;
+    --muted: #8b98ae;
+    --state: #9b7bff;
+    --state-soft: rgba(155, 123, 255, 0.16);
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --green: #34d399;
+    --teal: #2dd4bf;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .app {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 12px 14px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .topbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px;
+    max-width: 100%;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex: 0 0 auto;
+  }
+  .dot.ok { background: var(--green); }
+  .dot.bad { background: var(--red); }
+  .mic-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .mic-name {
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meter-track {
+    width: 78px;
+    height: 6px;
+    background: #0a0d12;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+    flex: 0 0 auto;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--teal);
+  }
+  .flat-warn {
+    font-size: 11px;
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.14);
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    border-radius: 6px;
+    padding: 4px 8px;
+    display: none;
+  }
+  .flat-warn.visible { display: block; }
+
+  .banner {
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+    display: none;
+  }
+  .banner.visible { display: block; }
+  .banner.approval {
+    background: rgba(245, 158, 11, 0.16);
+    border: 1px solid var(--amber);
+    color: #fde68a;
+  }
+  .banner.error {
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid var(--red);
+    color: #fecaca;
+  }
+  .banner.readonly {
+    background: rgba(148, 163, 184, 0.12);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .stage-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 12px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .orb-wrap {
+    position: relative;
+    width: 148px;
+    height: 148px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas#orbCanvas {
+    width: 148px;
+    height: 148px;
+    display: block;
+  }
+  .state-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    text-align: center;
+  }
+  .state-detail {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+    min-height: 16px;
+  }
+
+  .controls {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+  button {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: #495a7d; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary {
+    background: #1d4ed8;
+    border-color: #2563eb;
+  }
+  button.approve {
+    background: #065f46;
+    border-color: #10b981;
+  }
+  button.deny {
+    background: #7f1d1d;
+    border-color: #ef4444;
+  }
+  button.interrupt-btn {
+    display: none;
+    width: 100%;
+    font-weight: 600;
+    padding: 9px 12px;
+  }
+  button.interrupt-btn.visible { display: block; }
+  .input-row {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+  }
+  .input-row input {
+    flex: 1 1 auto;
+    min-width: 0;
+    font: inherit;
+    color: var(--text);
+    background: #0a0d12;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .input-row input:focus {
+    outline: 1px solid #495a7d;
+  }
+
+  .approval-card {
+    background: #1b1710;
+    border: 1px solid var(--amber);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .approval-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    color: #fcd34d;
+  }
+  .approval-meta {
+    font-size: 11.5px;
+    color: #fde68a;
+  }
+  pre.codebox {
+    margin: 0;
+    padding: 8px;
+    background: #090c11;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 11.5px;
+    color: #dbeafe;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 150px;
+    overflow: auto;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .panel-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .panel-note {
+    font-size: 11px;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+    color: var(--teal);
+  }
+  .panel-body {
+    font-size: 13px;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .panel-body.empty { color: var(--muted); font-style: italic; }
+  .spoken-mark {
+    color: var(--text);
+  }
+  .screen-rest {
+    color: #b6c2d6;
+  }
+  .spoken-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    color: var(--green);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    border-radius: 4px;
+    padding: 0 5px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .feed {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .feed-item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+  .feed-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+  .feed-summary {
+    color: var(--text);
+    word-break: break-word;
+  }
+  details.tool-details {
+    margin-top: 5px;
+  }
+  details.tool-details summary {
+    cursor: pointer;
+    color: #93c5fd;
+    font-size: 11.5px;
+  }
+  .badge-web {
+    display: inline-block;
+    font-size: 10.5px;
+    color: #93c5fd;
+    border: 1px solid rgba(96, 165, 250, 0.45);
+    border-radius: 4px;
+    padding: 0 5px;
+    margin-left: 6px;
+  }
+  .warn-inline {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #fde68a;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: 6px;
+    padding: 5px 8px;
+    display: none;
+  }
+  .warn-inline.visible { display: block; }
+  .hud-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .hud-cell {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 7px;
+  }
+  .rem-card {
+    background: #141c24;
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="top-row">
+      <div class="pill"><span id="backendDot" class="dot"></span><span id="backendText">Backend: checking...</span></div>
+      <div class="pill"><span id="sttText">STT: --</span></div>
+    </div>
+    <div class="mic-row">
+      <span id="micName" class="mic-name">Mic: --</span>
+      <div class="meter-track"><div id="micMeter" class="meter-fill"></div></div>
+    </div>
+    <div id="flatWarn" class="flat-warn">No signal, check mic (stream is flat/silent).</div>
+  </div>
+
+  <div id="readonlyBanner" class="banner readonly">Read-only mode. Open from Start-Jarvis-Voice.cmd to enable controls and approvals.</div>
+  <div id="approvalBanner" class="banner approval">Permission required — please review below before Jarvis proceeds.</div>
+  <div id="errorBanner" class="banner error"></div>
+
+  <div id="approvalsHost"></div>
+  <div id="remindersHost"></div>
+
+  <div class="stage-card">
+    <div class="orb-wrap">
+      <canvas id="orbCanvas" width="148" height="148"></canvas>
+    </div>
+    <div id="stateLabel" class="state-label">Waiting for 'Hey Jarvis'</div>
+    <div id="stateDetail" class="state-detail"></div>
+
+    <div class="controls">
+      <button id="interruptBtn" type="button" class="deny interrupt-btn" disabled>Stop Now (Esc / Ctrl+Alt+X)</button>
+      <div class="btn-row">
+        <button id="muteBtn" type="button" disabled>Mute</button>
+        <button id="stopBtn" type="button" disabled>Stop Conversation</button>
+      </div>
+      <form id="inputForm" class="input-row">
+        <input id="inputBox" type="text" maxlength="1000" placeholder="Type a command or question..." autocomplete="off" disabled>
+        <button id="sendBtn" type="submit" class="primary" disabled>Send</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>You said</span><span id="youSaidNote" class="panel-note"></span></div>
+    <div id="youSaidBody" class="panel-body empty">Nothing yet.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>Jarvis says</span><span id="jarvisSaysNote" class="panel-note"></span></div>
+    <div id="jarvisSaysBody" class="panel-body empty">Ready.</div>
+    <div id="actionWarn" class="warn-inline"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>System HUD</span><span id="hudStatusNote" class="panel-note">live</span></div>
+    <div class="hud-grid">
+      <div id="hudCpu" class="hud-cell">CPU: --</div>
+      <div id="hudRam" class="hud-cell">RAM: --</div>
+      <div id="hudGpu" class="hud-cell">GPU: --</div>
+      <div id="hudVram" class="hud-cell">VRAM: --</div>
+    </div>
+    <div id="hudReminders" class="panel-body empty">No active reminders.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title"><span>Activity</span><span id="activityCount" class="panel-note">0 events</span></div>
+    <div id="activityFeed" class="feed"></div>
+  </div>
+</div>
+
+<script nonce="__CSP_NONCE__">
+(function () {
+  "use strict";
+
+  // Defensive URL strip if any query ticket ever remained.
+  if (window.location.search) {
+    try {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    } catch (_e) {}
+  }
+
+  var STATE_COLORS = {
+    waiting: "#9b7bff",
+    listening: "#2dd4bf",
+    thinking: "#60a5fa",
+    thinking_hard: "#818cf8",
+    using_tool: "#38bdf8",
+    speaking: "#34d399",
+    needs_approval: "#fbbf24",
+    stopped: "#fb7185",
+    muted: "#94a3b8",
+    error: "#f87171"
+  };
+
+  var ICONS = {
+    wake: "[WAKE]",
+    heard: "[MIC]",
+    routine: "[RTN]",
+    notes_search: "[NOTE]",
+    notes_refresh: "[SYNC]",
+    memory: "[MEM]",
+    fast_cmd: "[FAST]",
+    web_lookup: "[WEB]",
+    reminder_due: "[REM]",
+    alert: "[ALERT]",
+    action_warning: "[WARN]",
+    tool_start: "[TOOL>]",
+    tool_end: "[TOOL=]",
+    approval_asked: "[PERM?]",
+    approval_resolved: "[PERM]",
+    interrupted: "[STOP]",
+    reply: "[JARVIS]",
+    error: "[ERR]",
+    state: "[STATE]",
+    mute: "[MUTE]"
+  };
+
+  var csrfToken = null;
+  var authenticated = false;
+  var currentSnapshot = {};
+  var activityItems = [];
+  var liveMicLevel = 0;
+
+  var elBackendDot = document.getElementById("backendDot");
+  var elBackendText = document.getElementById("backendText");
+  var elSttText = document.getElementById("sttText");
+  var elMicName = document.getElementById("micName");
+  var elMicMeter = document.getElementById("micMeter");
+  var elFlatWarn = document.getElementById("flatWarn");
+  var elReadonlyBanner = document.getElementById("readonlyBanner");
+  var elApprovalBanner = document.getElementById("approvalBanner");
+  var elErrorBanner = document.getElementById("errorBanner");
+  var elApprovalsHost = document.getElementById("approvalsHost");
+  var elRemindersHost = document.getElementById("remindersHost");
+  var elActionWarn = document.getElementById("actionWarn");
+  var elHudCpu = document.getElementById("hudCpu");
+  var elHudRam = document.getElementById("hudRam");
+  var elHudGpu = document.getElementById("hudGpu");
+  var elHudVram = document.getElementById("hudVram");
+  var elHudReminders = document.getElementById("hudReminders");
+  var elStateLabel = document.getElementById("stateLabel");
+  var elStateDetail = document.getElementById("stateDetail");
+  var elMuteBtn = document.getElementById("muteBtn");
+  var elStopBtn = document.getElementById("stopBtn");
+  var elInterruptBtn = document.getElementById("interruptBtn");
+  var elInputForm = document.getElementById("inputForm");
+  var elInputBox = document.getElementById("inputBox");
+  var elSendBtn = document.getElementById("sendBtn");
+  var elYouSaidBody = document.getElementById("youSaidBody");
+  var elYouSaidNote = document.getElementById("youSaidNote");
+  var elJarvisSaysBody = document.getElementById("jarvisSaysBody");
+  var elJarvisSaysNote = document.getElementById("jarvisSaysNote");
+  var elActivityCount = document.getElementById("activityCount");
+  var elActivityFeed = document.getElementById("activityFeed");
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function formatTime(ts) {
+    var d = new Date((ts || Date.now() / 1000) * 1000);
+    var hh = String(d.getHours()).padStart(2, "0");
+    var mm = String(d.getMinutes()).padStart(2, "0");
+    var ss = String(d.getSeconds()).padStart(2, "0");
+    return hh + ":" + mm + ":" + ss;
+  }
+
+  function updateControlsEnabled() {
+    elReadonlyBanner.classList.toggle("visible", !authenticated);
+    elMuteBtn.disabled = !authenticated;
+    elStopBtn.disabled = !authenticated;
+    elInterruptBtn.disabled = !authenticated;
+    elInputBox.disabled = !authenticated;
+    elSendBtn.disabled = !authenticated;
+  }
+
+  var baseTitle = document.title || "Jarvis Voice — Local UI";
+  var lastApprovalSig = "";
+  var approvalPollTimer = 0;
+
+  function fetchSession() {
+    return fetch("/api/session", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        authenticated = Boolean(data && data.authenticated);
+        csrfToken = (data && data.csrf_token) || null;
+        updateControlsEnabled();
+        renderApprovals();
+      })
+      .catch(function () {
+        authenticated = false;
+        csrfToken = null;
+        updateControlsEnabled();
+      });
+  }
+
+  function fetchApprovals() {
+    return fetch("/api/approvals", { credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && typeof data.authenticated === "boolean" && !data.authenticated && authenticated) {
+          authenticated = false;
+          csrfToken = null;
+          updateControlsEnabled();
+        }
+        var items = (data && Array.isArray(data.pending)) ? data.pending : [];
+        if (items.length > 0 || (currentSnapshot.pending_approvals || []).length > 0) {
+          currentSnapshot.pending_approvals = items;
+          renderApprovals();
+        }
+      })
+      .catch(function () {});
+  }
+
+  function postAction(path, payload) {
+    if (!authenticated || !csrfToken) {
+      return Promise.reject(new Error("read_only"));
+    }
+    return fetch(path, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Jarvis-CSRF": csrfToken
+      },
+      body: JSON.stringify(payload || {})
+    }).then(function (r) {
+      return r.json().then(function (j) { return { ok: r.ok, body: j }; });
+    });
+  }
+
+  elMuteBtn.addEventListener("click", function () {
+    postAction("/api/mute", {}).catch(function () {});
+  });
+
+  elStopBtn.addEventListener("click", function () {
+    postAction("/api/stop", {}).catch(function () {});
+  });
+
+  elInterruptBtn.addEventListener("click", function () {
+    postAction("/api/interrupt", { reason: "ui_button" }).catch(function () {});
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape" && authenticated) {
+      ev.preventDefault();
+      postAction("/api/interrupt", { reason: "ui_esc" }).catch(function () {});
+    }
+  });
+
+  elInputForm.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var text = (elInputBox.value || "").trim();
+    if (!text) return;
+    elSendBtn.disabled = true;
+    postAction("/api/input", { text: text })
+      .then(function (res) {
+        if (res.ok) {
+          elInputBox.value = "";
+        }
+      })
+      .finally(function () {
+        updateControlsEnabled();
+      });
+  });
+
+  function renderReply(snap) {
+    var full = snap.jarvis_says || "";
+    clearEl(elJarvisSaysBody);
+    if (!full) {
+      elJarvisSaysBody.classList.add("empty");
+      elJarvisSaysBody.textContent = "Ready.";
+      elJarvisSaysNote.textContent = "";
+      return;
+    }
+    elJarvisSaysBody.classList.remove("empty");
+    var prefix = snap.spoken_prefix || "";
+    if (snap.reply_shortened && prefix && full.indexOf(prefix) === 0) {
+      elJarvisSaysNote.textContent = "Spoken summary · full answer shown";
+      var tag = document.createElement("span");
+      tag.className = "spoken-tag";
+      tag.textContent = "Spoken";
+      var sp = document.createElement("span");
+      sp.className = "spoken-mark";
+      sp.textContent = prefix;
+      var rest = document.createElement("span");
+      rest.className = "screen-rest";
+      rest.textContent = full.slice(prefix.length);
+      elJarvisSaysBody.appendChild(tag);
+      elJarvisSaysBody.appendChild(sp);
+      elJarvisSaysBody.appendChild(rest);
+    } else {
+      elJarvisSaysNote.textContent = "";
+      elJarvisSaysBody.textContent = full;
+    }
+    if (snap.web_used) {
+      var wb = document.createElement("span");
+      wb.className = "badge-web";
+      wb.textContent = "Web results";
+      elJarvisSaysNote.appendChild(wb);
+    }
+    if (snap.action_warning) {
+      elActionWarn.textContent = snap.action_warning;
+      elActionWarn.classList.add("visible");
+    } else {
+      elActionWarn.textContent = "";
+      elActionWarn.classList.remove("visible");
+    }
+  }
+
+  function renderReminders() {
+    var due = currentSnapshot.due_reminders || [];
+    clearEl(elRemindersHost);
+    due.forEach(function (item) {
+      var card = document.createElement("div");
+      card.className = "rem-card";
+      var head = document.createElement("div");
+      head.className = "approval-head";
+      head.textContent = (item.kind ? item.kind.toUpperCase() : "REMINDER") + ": " + (item.title || "");
+      card.appendChild(head);
+      var actions = document.createElement("div");
+      actions.className = "btn-row";
+      var bSnooze = document.createElement("button");
+      bSnooze.type = "button";
+      bSnooze.textContent = "Snooze 10m";
+      bSnooze.disabled = !authenticated;
+      bSnooze.addEventListener("click", function () {
+        postAction("/api/reminder", { id: item.id, action: "snooze", minutes: 10 }).catch(function () {});
+      });
+      var bDone = document.createElement("button");
+      bDone.type = "button";
+      bDone.className = "approve";
+      bDone.textContent = "Done";
+      bDone.disabled = !authenticated;
+      bDone.addEventListener("click", function () {
+        postAction("/api/reminder", { id: item.id, action: "done" }).catch(function () {});
+      });
+      actions.appendChild(bSnooze);
+      actions.appendChild(bDone);
+      card.appendChild(actions);
+      elRemindersHost.appendChild(card);
+    });
+  }
+
+  function renderHud(hud) {
+    if (!hud || typeof hud !== "object") return;
+    if (hud.cpu_pct !== undefined) elHudCpu.textContent = "CPU: " + hud.cpu_pct + "%";
+    if (hud.ram_used_gb !== undefined) elHudRam.textContent = "RAM: " + hud.ram_used_gb + "/" + hud.ram_total_gb + " GB (" + (hud.ram_pct || 0) + "%)";
+    if (hud.gpu_util !== null && hud.gpu_util !== undefined) {
+      elHudGpu.textContent = "GPU: " + hud.gpu_util + "% · " + (hud.gpu_temp_c || "--") + "°C";
+    }
+    if (hud.vram_used_mb !== null && hud.vram_used_mb !== undefined) {
+      elHudVram.textContent = "VRAM: " + hud.vram_used_mb + "/" + hud.vram_total_mb + " MB";
+    }
+    var up = hud.upcoming_reminders || [];
+    if (up.length) {
+      elHudReminders.classList.remove("empty");
+      elHudReminders.textContent = "Upcoming: " + up.map(function (r) {
+        return r.title + " (" + formatTime(r.due_at) + ")";
+      }).join(" · ");
+    } else {
+      elHudReminders.classList.add("empty");
+      elHudReminders.textContent = "No active reminders.";
+    }
+  }
+
+  function renderApprovals() {
+    var pending = currentSnapshot.pending_approvals || [];
+    elApprovalBanner.classList.toggle("visible", pending.length > 0);
+    if (pending.length > 0) {
+      elApprovalBanner.textContent = "Approval waiting (" + pending.length + ") — review below and click Approve or Deny.";
+      document.title = "(!) Approval waiting (" + pending.length + ") — " + baseTitle;
+    } else {
+      elApprovalBanner.textContent = "Permission required — please review below before Jarvis proceeds.";
+      document.title = baseTitle;
+    }
+    var sig = pending.map(function (x) { return x.id || ""; }).join("|");
+    clearEl(elApprovalsHost);
+    var nowSec = Date.now() / 1000;
+    pending.forEach(function (item) {
+      var card = document.createElement("div");
+      card.className = "approval-card";
+
+      var head = document.createElement("div");
+      head.className = "approval-head";
+      var title = document.createElement("span");
+      title.textContent = (item.tool ? "Authorization required: " + item.tool : "Authorization required");
+      var cd = document.createElement("span");
+      var rem = Math.max(0, Math.ceil((item.expires_at || (nowSec + 60)) - nowSec));
+      cd.textContent = rem + "s";
+      head.appendChild(title);
+      head.appendChild(cd);
+      card.appendChild(head);
+
+      var metaParts = [];
+      if (item.requester) metaParts.push("Requested by: " + item.requester);
+      if (item.cwd) metaParts.push("Working dir: " + item.cwd);
+      metaParts.push(
+        item.ui_only
+          ? "UI buttons only (spoken confirmation disabled for shell/command actions)."
+          : "Click Approve/Deny below or say 'confirm action' / 'cancel action'."
+      );
+      var meta = document.createElement("div");
+      meta.className = "approval-meta";
+      meta.textContent = metaParts.join(" · ");
+      card.appendChild(meta);
+
+      var code = document.createElement("pre");
+      code.className = "codebox";
+      code.textContent = item.command || item.description || item.summary || "(no details)";
+      card.appendChild(code);
+
+      var errLine = document.createElement("div");
+      errLine.className = "approval-meta";
+      errLine.style.color = "#fca5a5";
+      card.appendChild(errLine);
+
+      var actions = document.createElement("div");
+      actions.className = "btn-row";
+      var bApp = document.createElement("button");
+      bApp.type = "button";
+      bApp.className = "approve";
+      bApp.textContent = "Approve";
+      bApp.disabled = !authenticated;
+      bApp.addEventListener("click", function () {
+        bApp.disabled = true;
+        bDeny.disabled = true;
+        errLine.textContent = "";
+        postAction("/api/approval", { id: item.id, decision: "approve" })
+          .then(function (res) {
+            if (!res.ok) {
+              bApp.disabled = false;
+              bDeny.disabled = false;
+              errLine.textContent = "Approval request refused (" + ((res.body && res.body.error) || "re-open UI from Start-Jarvis-Voice.cmd") + ").";
+            } else {
+              fetchApprovals();
+            }
+          })
+          .catch(function (err) {
+            bApp.disabled = false;
+            bDeny.disabled = false;
+            errLine.textContent = "Session inactive — re-open from Start-Jarvis-Voice.cmd (" + (err && err.message ? err.message : "error") + ").";
+          });
+      });
+
+      var bDeny = document.createElement("button");
+      bDeny.type = "button";
+      bDeny.className = "deny";
+      bDeny.textContent = "Deny";
+      bDeny.disabled = !authenticated;
+      bDeny.addEventListener("click", function () {
+        bApp.disabled = true;
+        bDeny.disabled = true;
+        errLine.textContent = "";
+        postAction("/api/approval", { id: item.id, decision: "deny" })
+          .then(function (res) {
+            if (!res.ok) {
+              bApp.disabled = false;
+              bDeny.disabled = false;
+              errLine.textContent = "Deny request refused (" + ((res.body && res.body.error) || "re-open UI") + ").";
+            } else {
+              fetchApprovals();
+            }
+          })
+          .catch(function (err) {
+            bApp.disabled = false;
+            bDeny.disabled = false;
+            errLine.textContent = "Session inactive — re-open from Start-Jarvis-Voice.cmd (" + (err && err.message ? err.message : "error") + ").";
+          });
+      });
+
+      actions.appendChild(bApp);
+      actions.appendChild(bDeny);
+      card.appendChild(actions);
+      elApprovalsHost.appendChild(card);
+    });
+    if (pending.length > 0 && sig !== lastApprovalSig) {
+      lastApprovalSig = sig;
+      try { elApprovalBanner.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_e) {}
+    } else if (pending.length === 0) {
+      lastApprovalSig = "";
+    }
+  }
+
+  function applySnapshot(snap) {
+    currentSnapshot = snap || {};
+    var ok = Boolean(currentSnapshot.backend_ok);
+    elBackendDot.className = "dot " + (ok ? "ok" : "bad");
+    elBackendText.textContent = ok
+      ? "Backend: connected"
+      : ("Backend: disconnected" + (currentSnapshot.backend_reason ? " (" + currentSnapshot.backend_reason + ")" : ""));
+    elSttText.textContent = "STT: " + (currentSnapshot.stt_model || "--");
+    elMicName.textContent = "Mic: " + (currentSnapshot.mic_name || "--");
+    elFlatWarn.classList.toggle("visible", Boolean(currentSnapshot.mic_flat));
+
+    var pct = Math.min(100, Math.max(0, Math.round((Number(currentSnapshot.mic_level || 0) / 1800) * 100)));
+    liveMicLevel = pct;
+    elMicMeter.style.width = pct + "%";
+
+    elStateLabel.textContent = currentSnapshot.state_label || "Waiting";
+    elStateDetail.textContent = currentSnapshot.state === "using_tool" && currentSnapshot.tool_name
+      ? ("Running: " + currentSnapshot.tool_name)
+      : (currentSnapshot.state_detail || "");
+
+    if (currentSnapshot.error_reason) {
+      elErrorBanner.classList.add("visible");
+      elErrorBanner.textContent = currentSnapshot.error_reason +
+        (currentSnapshot.error_hint ? " — " + currentSnapshot.error_hint : "");
+    } else {
+      elErrorBanner.classList.remove("visible");
+      elErrorBanner.textContent = "";
+    }
+
+    elMuteBtn.textContent = currentSnapshot.muted ? "Unmute" : "Mute";
+    var stNow = currentSnapshot.state || "waiting";
+    var showInterrupt = (stNow === "speaking" || stNow === "thinking" || stNow === "thinking_hard" || stNow === "using_tool" || stNow === "needs_approval");
+    elInterruptBtn.classList.toggle("visible", showInterrupt);
+
+    if (currentSnapshot.you_said) {
+      elYouSaidBody.classList.remove("empty");
+      elYouSaidBody.textContent = currentSnapshot.you_said;
+      elYouSaidNote.textContent = currentSnapshot.you_said_note || "";
+    } else {
+      elYouSaidBody.classList.add("empty");
+      elYouSaidBody.textContent = "Nothing yet.";
+      elYouSaidNote.textContent = "";
+    }
+
+    renderReply(currentSnapshot);
+    renderApprovals();
+    renderReminders();
+    renderHud(currentSnapshot.hud);
+  }
+
+  function summarizeEvent(entry) {
+    var t = entry.type;
+    var d = entry.data || {};
+    if (t === "wake") return "Wake word heard (score " + Number(d.score || 0).toFixed(2) + ")";
+    if (t === "heard") return "Heard: " + (d.text || "");
+    if (t === "routine") return "Routine matched: " + (d.name || "");
+    if (t === "notes_search") {
+      var titles = Array.isArray(d.titles) ? d.titles.join(", ") : "";
+      return "Notes query: " + (d.query || "") + (titles ? " -> " + titles : "") + " (" + (d.elapsed_ms || 0) + " ms)";
+    }
+    if (t === "notes_refresh") return d.message || "Notes refresh event";
+    if (t === "memory") return "Memory: " + (d.facts || 0) + " facts used";
+    if (t === "fast_cmd") return "Fast command: " + (d.action || "") + (d.verified === false ? " (failed)" : "");
+    if (t === "web_lookup") return "Web lookup: " + (d.query || "") + (Array.isArray(d.domains) && d.domains.length ? " (" + d.domains.join(", ") + ")" : "");
+    if (t === "reminder_due") return "Reminder due: " + (d.title || "");
+    if (t === "alert") return "System alert: " + (d.message || "");
+    if (t === "action_warning") return d.warning || "Unverified action claim warning";
+    if (t === "tool_start") return "Tool started: " + (d.tool || "");
+    if (t === "tool_end") return "Tool finished: " + (d.tool || "") + (d.ok === false ? " (failed)" : "");
+    if (t === "approval_asked") return "Approval requested: " + (d.summary || d.tool || "");
+    if (t === "approval_resolved") return "Approval " + (d.allowed ? "approved" : "denied") + (d.source ? " via " + d.source : "");
+    if (t === "interrupted") {
+      var tools = Array.isArray(d.interrupted_tools) && d.interrupted_tools.length ? (" (tools mid-run, may be partly done: " + d.interrupted_tools.join(", ") + ")") : "";
+      return "Stopped (" + (d.reason || "user") + ")" + tools;
+    }
+    if (t === "error") return "Error: " + (d.reason || "");
+    if (t === "state") return "State: " + (d.label || d.state || "");
+    if (t === "mute") return d.muted ? "Muted" : "Unmuted";
+    return t;
+  }
+
+  function buildFeedItem(entry) {
+    var box = document.createElement("div");
+    box.className = "feed-item";
+
+    var head = document.createElement("div");
+    head.className = "feed-head";
+    var iconSpan = document.createElement("span");
+    iconSpan.textContent = ICONS[entry.type] || "[INFO]";
+    var timeSpan = document.createElement("span");
+    timeSpan.textContent = formatTime(entry.ts);
+    head.appendChild(iconSpan);
+    head.appendChild(timeSpan);
+    box.appendChild(head);
+
+    var summary = document.createElement("div");
+    summary.className = "feed-summary";
+    summary.textContent = summarizeEvent(entry);
+    box.appendChild(summary);
+
+    var d = entry.data || {};
+    if ((entry.type === "tool_start" || entry.type === "tool_end") && (d.args || d.command || d.output)) {
+      var details = document.createElement("details");
+      details.className = "tool-details";
+      var sum = document.createElement("summary");
+      sum.textContent = "Tool arguments / details";
+      var pre = document.createElement("pre");
+      pre.className = "codebox";
+      pre.textContent = d.command || d.args || d.output || "";
+      details.appendChild(sum);
+      details.appendChild(pre);
+      box.appendChild(details);
+    }
+    return box;
+  }
+
+  function renderFeed() {
+    clearEl(elActivityFeed);
+    var shown = activityItems.slice(-80).reverse();
+    elActivityCount.textContent = activityItems.length + " events";
+    shown.forEach(function (entry) {
+      elActivityFeed.appendChild(buildFeedItem(entry));
+    });
+  }
+
+  // SSE stream (plus server-as-truth /api/approvals on open, reconnect, and 2s poll while pending)
+  var es = new EventSource("/events");
+  es.addEventListener("open", function () {
+    fetchSession().then(fetchApprovals);
+  });
+  es.addEventListener("snapshot", function (ev) {
+    try {
+      var payload = JSON.parse(ev.data);
+      applySnapshot(payload.snapshot || {});
+      activityItems = Array.isArray(payload.events) ? payload.events.filter(function (e) {
+        return e.type !== "state" || (e.data && e.data.state === "error");
+      }) : [];
+      renderFeed();
+      fetchApprovals();
+    } catch (_e) {}
+  });
+  es.addEventListener("hub_event", function (ev) {
+    try {
+      var payload = JSON.parse(ev.data);
+      if (payload.snapshot) applySnapshot(payload.snapshot);
+      if (payload.entry && payload.entry.type !== "state") {
+        activityItems.push(payload.entry);
+        if (activityItems.length > 200) activityItems.shift();
+        renderFeed();
+      }
+    } catch (_e) {}
+  });
+  es.addEventListener("mic_level", function (ev) {
+    try {
+      var d = JSON.parse(ev.data);
+      var pct = Math.min(100, Math.max(0, Math.round((Number(d.level || 0) / 1800) * 100)));
+      liveMicLevel = pct;
+      elMicMeter.style.width = pct + "%";
+      elFlatWarn.classList.toggle("visible", Boolean(d.flat));
+      if (d.mic_name) elMicName.textContent = "Mic: " + d.mic_name;
+    } catch (_e) {}
+  });
+
+  // 1s countdown tick + 2s server-truth poll whenever approvals are pending or agent is waiting/thinking
+  var pollTick = 0;
+  setInterval(function () {
+    pollTick += 1;
+    var hasPending = (currentSnapshot.pending_approvals || []).length > 0;
+    if (hasPending && !document.hidden) {
+      renderApprovals();
+    }
+    if (hasPending && pollTick % 2 === 0) {
+      fetchApprovals();
+    }
+  }, 1000);
+  fetchSession().then(fetchApprovals);
+
+  // Light <=30 fps Orb Canvas, paused when hidden or reduced-motion.
+  var canvas = document.getElementById("orbCanvas");
+  var ctx = canvas.getContext("2d");
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var phase = 0;
+  var lastFrameMs = 0;
+  var rafId = 0;
+
+  function scheduleOrb() {
+    if (!rafId && !document.hidden && !reducedMotion) {
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  function drawOrb() {
+    if (!ctx) return;
+    var st = currentSnapshot.state || "waiting";
+    var color = STATE_COLORS[st] || STATE_COLORS.waiting;
+    var w = canvas.width;
+    var h = canvas.height;
+    var cx = w / 2;
+    var cy = h / 2;
+    ctx.clearRect(0, 0, w, h);
+
+    var pulse = 0;
+    if (!reducedMotion && st !== "muted") {
+      if (st === "listening") pulse = (liveMicLevel / 100) * 10 + Math.sin(phase * 2.2) * 3;
+      else if (st === "speaking") pulse = 6 + Math.sin(phase * 4.0) * 5;
+      else if (st === "needs_approval") pulse = 5 + Math.sin(phase * 3.5) * 4;
+      else if (st === "waiting") pulse = Math.sin(phase * 1.1) * 3;
+      else pulse = Math.sin(phase * 2.0) * 2.5;
+    }
+
+    // Outer soft ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, 48 + Math.max(-4, pulse), 0, Math.PI * 2);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Dashed rotating ring for thinking / using_tool
+    if (st === "thinking" || st === "thinking_hard" || st === "using_tool") {
+      var speed = st === "using_tool" ? 2.6 : (st === "thinking_hard" ? 1.8 : 1.1);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(reducedMotion ? 0 : phase * speed);
+      ctx.beginPath();
+      ctx.setLineDash([10, 8]);
+      ctx.arc(0, 0, 56, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+    } else if (st === "listening" || st === "speaking" || st === "needs_approval") {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 58 + Math.max(0, pulse * 0.7), 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.38;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    // Core orb
+    var grad = ctx.createRadialGradient(cx - 10, cy - 10, 6, cx, cy, 38);
+    grad.addColorStop(0, "#ffffff");
+    grad.addColorStop(0.28, color);
+    grad.addColorStop(1, "rgba(11, 14, 20, 0.92)");
+    ctx.globalAlpha = st === "muted" ? 0.55 : 0.96;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 36 + (st === "speaking" ? pulse * 0.3 : 0), 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.globalAlpha = 1.0;
+
+    scheduleOrb();
+  }
+
+  function loop(ts) {
+    rafId = 0;
+    if (document.hidden || reducedMotion) return;
+    if (ts - lastFrameMs >= 33) {
+      phase += 0.05;
+      lastFrameMs = ts;
+      drawOrb();
+    } else {
+      scheduleOrb();
+    }
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && !reducedMotion) {
+      scheduleOrb();
+    }
+  });
+
+  drawOrb();
+})();
+</script>
+</body>
+</html>
