@@ -5,7 +5,9 @@ A modular, fully local hands-free voice assistant, HUD web interface, and determ
 > **Disclaimer & Attribution:**
 > - This is an **unofficial add-on** and is **not affiliated with, endorsed by, or maintained by** the OpenJarvis authors or Stanford.
 > - It does **not** include or use any Marvel logos, images, or character voices (`"Jarvis"` is simply a configurable assistant name matching the bundled `openWakeWord` trigger).
-> - See [SECURITY.md](SECURITY.md) and [THIRD-PARTY.md](THIRD-PARTY.md) before running.
+> - **Experimental software:** Built largely with AI coding agents, **not independently security audited**, and provided as-is under the MIT License with **no warranty — use at your own risk**. See [SECURITY.md](SECURITY.md) and [THIRD-PARTY.md](THIRD-PARTY.md) before running.
+
+
 
 ---
 
